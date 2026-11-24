@@ -1,6 +1,7 @@
 {
   "name": "Sento",
   "identifier": "dev.braincore.sento",
+  "icon": "resources/icon.png",
   "version": "0.1.0",
   "out": "build"
 }
