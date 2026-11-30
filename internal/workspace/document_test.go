@@ -63,7 +63,7 @@ func TestPrepareEnvironmentsSecretsAndCycles(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got.URL != "https://staging.example/v1/items" || got.Auth.Token != "token" || got.File != "/project/payload.txt" {
+	if got.URL != "https://staging.example/v1/items" || got.Auth.Token != "token" || got.File != filepath.Join("/project", "payload.txt") {
 		t.Fatalf("unexpected resolved request: %+v", got)
 	}
 	if r.Headers[0].Value != "{{host}}" || p.Auth.Token != "{{env.API_TOKEN}}" {
