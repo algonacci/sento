@@ -35,7 +35,9 @@ pada window sempit; pembatasnya bisa digeser.
 Aksi yang jarang dipakai ada di menu **More** (dan menu bar macOS): New request,
 **Import** `.http`/JSON, **Save as** workspace JSON, **Edit workspace source**,
 **Generate with AI**, dan Keyboard shortcuts. Semuanya juga punya shortcut;
-Ctrl/Cmd+/ menampilkan daftarnya. Save as menyimpan workspace JSON yang
+Ctrl/Cmd+/ menampilkan daftarnya, Ctrl/Cmd+K mencari dan menjalankan perintah,
+Ctrl/Cmd+B menampilkan atau menyembunyikan sidebar, dan Ctrl+Cmd+F (macOS) atau
+F11 masuk/keluar fullscreen. Save as menyimpan workspace JSON yang
 mempertahankan seluruh pengaturan; Source membuka representasi JSON lanjutan.
 Environment (didefinisikan di workspace JSON) dipilih dari sidebar dan berlaku
 untuk request yang dikirim.

@@ -131,7 +131,14 @@ func TestSnapshots(t *testing.T) {
 	a.selected = ""
 	both("9-no-request")
 
+	a.openCommands()
+	both("11-palette")
+	a.palette.open = false
+	a.sidebarHidden = true
+	both("12-no-sidebar")
+	a.sidebarHidden = false
 	a.shortcutsOpen = true
+	both("13-shortcuts")
 	tt.SetDark(true)
 	shot("10-shortcuts-dark")
 	a.shortcutsOpen = false

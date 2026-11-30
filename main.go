@@ -81,6 +81,7 @@ func main() {
 			}
 		})
 		d.win.OnClosed(func() { a.shutdown() })
+		a.fullScreen = d.win.ToggleFullScreen
 	})
 	if err := mygo.App.Run(); err != nil {
 		log.Fatal(err)
@@ -112,6 +113,8 @@ func installMenu(a *app) {
 			{ID: "filter", Label: "Filter Requests", Accelerator: "Cmd+F", Click: do(a.cmdFilter)},
 		}},
 		{Label: "View", Submenu: []*mygo.MenuItem{
+			{ID: "commands", Label: "Commands…", Click: do(a.openCommands)},
+			{ID: "sidebar", Label: "Show or Hide Sidebar", Click: do(a.cmdSidebar)},
 			{Role: mygo.RoleToggleFullScreen},
 			mygo.Separator(),
 			{ID: "source", Label: "Workspace Source", Accelerator: "Cmd+Shift+E", Click: do(a.cmdSource)},

@@ -20,7 +20,7 @@ func closeKey() string {
 // workspace (Source and AI are modes of it, not views opened from it), so
 // it closes the window. Behind a dialog it does nothing (Esc closes it).
 func (a *app) closeInner() {
-	if a.shortcutsOpen || a.confirmAction != nil {
+	if a.palette.open || a.shortcutsOpen || a.confirmAction != nil {
 		return
 	}
 	a.requestQuit()
@@ -104,7 +104,7 @@ func (a *app) quit() {
 // ask opens a confirmation whose action quits; Cancel is the default and
 // does nothing.
 func (a *app) ask(title, label string) {
-	a.shortcutsOpen = false // the window's close button can ask over it
+	a.palette.open, a.shortcutsOpen = false, false // the window's close button can ask over it
 	a.confirmTitle, a.confirmLabel, a.confirmAction = title, label, a.quit
 	a.confirmCancel.Focus()
 }

@@ -23,7 +23,9 @@ func (a *app) view(c *ui.Context) {
 	ui.Column(c).Fill().Background(colBase).Children(func() {
 		a.titleBar(c, compact)
 		ui.Row(c).FillWidth().Grow(1).MinHeight(0).AlignItems(ui.Stretch).Children(func() {
-			a.sidebar(c, compact)
+			if !a.sidebarHidden {
+				a.sidebar(c, compact)
+			}
 			ui.Column(c).Grow(1).MinWidth(0).FillHeight().Padding(12).Gap(10).Children(func() {
 				switch {
 				case a.ai.open:

@@ -23,6 +23,9 @@ type host interface {
 }
 
 type app struct {
+	palette                        paletteState
+	sidebarHidden                  bool   // Primary+B
+	fullScreen                     func() // enters or leaves full screen; main sets it
 	shortcutsOpen                  bool
 	host                           host
 	source, path, format, selected string

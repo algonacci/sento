@@ -19,7 +19,7 @@ func primaryKey() string {
 
 // blocked reports whether a dialog holds the window, or it is going.
 func (a *app) blocked() bool {
-	return a.shortcutsOpen || a.closed || a.confirmAction != nil
+	return a.palette.open || a.shortcutsOpen || a.closed || a.confirmAction != nil
 }
 
 func (a *app) cmdNewRequest() {
@@ -82,12 +82,19 @@ func (a *app) cmdFocusURL() {
 
 func (a *app) cmdFilter() {
 	if !a.blocked() {
+		a.sidebarHidden = false
 		a.filterField.Focus()
 	}
 }
 
+func (a *app) cmdSidebar() {
+	if !a.blocked() {
+		a.sidebarHidden = !a.sidebarHidden
+	}
+}
+
 func (a *app) cmdShortcuts() {
-	if !a.closed && a.confirmAction == nil {
+	if !a.blocked() {
 		a.shortcutsOpen = true
 	}
 }
@@ -95,7 +102,8 @@ func (a *app) cmdShortcuts() {
 // shortcutRows is the keyboard help, in the order a request is made.
 func shortcutRows() [][2]string {
 	k := primaryKey()
-	rows := [][2]string{
+	return [][2]string{
+		{k + "K", "Search and run a command"},
 		{k + "Enter", "Send the request (Enter in the URL too)"},
 		{k + ".", "Cancel the running request"},
 		{k + "L", "Go to the URL"},
@@ -105,29 +113,31 @@ func shortcutRows() [][2]string {
 		{k + "Shift+S", "Save as workspace JSON"},
 		{k + "Shift+E", "Edit the workspace source"},
 		{k + "Shift+G", "Generate requests with AI"},
+		{k + "B", "Show or hide the sidebar"},
+		{fullScreenHint(), "Enter or exit full screen"},
 		{k + "/", "Keyboard shortcuts"},
 		{closeKey(), "Close Sento (asks first if a request runs or changes are unsaved)"},
 		{"Esc", "Close this dialog"},
 	}
-	if runtime.GOOS == "darwin" {
-		rows = append(rows, [2]string{"⌃⌘F", "Enter or exit full screen"})
-	}
-	return rows
 }
 
 func (a *app) navigation(c *ui.Context) {
 	a.confirmDialog(c)
+	a.paletteDialog(c)
 	ui.DialogBase(c, &a.shortcutsOpen, func(backdrop, panel ui.Element) {
 		backdrop.Background(black.Alpha(0.4))
 		panel.Width(500).Padding(20).Gap(14).Radius(12).Border(1, colLine).Background(colPane)
 		ui.Text(c, "Keyboard shortcuts").FontWeight(700).FontSize(15)
-		ui.Column(c).FillWidth().Gap(6).Children(func() {
-			for _, row := range shortcutRows() {
-				ui.Row(c).FillWidth().Gap(12).AlignItems(ui.Start).Children(func() {
-					ui.Text(c, row[0]).FontSize(12).Font("monospace").TextColor(colMuted).Width(120).Shrink(0).SingleLine()
-					ui.Text(c, row[1]).FontSize(12.5).Wrap().Grow(1).Shrink(1).MinWidth(0)
-				})
-			}
+		_, height := c.Size()
+		ui.Scroll(c).FillWidth().MaxHeight(max(120, float32(height)-170)).Children(func() {
+			ui.Column(c).FillWidth().Gap(6).Children(func() {
+				for _, row := range shortcutRows() {
+					ui.Row(c).FillWidth().Gap(12).AlignItems(ui.Start).Children(func() {
+						ui.Text(c, row[0]).FontSize(12).Font("monospace").TextColor(colMuted).Width(120).Shrink(0).SingleLine()
+						ui.Text(c, row[1]).FontSize(12.5).Wrap().Grow(1).Shrink(1).MinWidth(0)
+					})
+				}
+			})
 		})
 		ui.Row(c).FillWidth().Justify(ui.End).Children(func() {
 			ui.Button(c, "Close shortcuts").AutoFocus().OnClick(func() { a.shortcutsOpen = false })
@@ -136,6 +146,9 @@ func (a *app) navigation(c *ui.Context) {
 	if a.blocked() {
 		return
 	}
+	a.fullScreenKey(c)
+	c.OnShortcut(ui.Cmd, ui.KeyK, a.openCommands)
+	c.OnShortcut(ui.Cmd, ui.KeyB, a.cmdSidebar)
 	c.OnShortcut(ui.Cmd, ui.KeySlash, a.cmdShortcuts)
 	c.OnShortcut(ui.Cmd, ui.KeyW, a.closeInner)
 	c.OnShortcut(ui.Cmd|ui.Shift, ui.KeyG, a.cmdAI)
