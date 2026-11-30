@@ -45,13 +45,6 @@ func (a *app) titleBar(c *ui.Context, compact bool) {
 	bar := c.TitleBar()
 	ui.Row(c).Height(max(bar.Height, 44)).FillWidth().Padding(0, bar.Right+8, 0, bar.Left+12).Gap(8).
 		Background(colBar).BorderWidth(0, 0, 1, 0).BorderColor(colLineSoft).DragWindow().Children(func() {
-		ui.Row(c).Gap(8).Shrink(0).Children(func() {
-			ui.Box(c).Size(22, 22).Radius(6).Background(colAccent).Center().Children(func() {
-				ui.Icon(c, icSend).FontSize(12).TextColor(white)
-			})
-			ui.Text(c, "Sento").FontWeight(700).FontSize(14)
-		})
-		ui.Box(c).Width(1).Height(20).Background(colLine).Margin(0, 4).Shrink(0)
 		a.breadcrumb(c, compact)
 		ui.Spacer(c)
 		if a.sourceMode {
