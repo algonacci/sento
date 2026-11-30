@@ -95,7 +95,7 @@ func (a *app) cmdShortcuts() {
 // shortcutRows is the keyboard help, in the order a request is made.
 func shortcutRows() [][2]string {
 	k := primaryKey()
-	return [][2]string{
+	rows := [][2]string{
 		{k + "Enter", "Send the request (Enter in the URL too)"},
 		{k + ".", "Cancel the running request"},
 		{k + "L", "Go to the URL"},
@@ -109,6 +109,10 @@ func shortcutRows() [][2]string {
 		{closeKey(), "Close Sento (asks first if a request runs or changes are unsaved)"},
 		{"Esc", "Close this dialog"},
 	}
+	if runtime.GOOS == "darwin" {
+		rows = append(rows, [2]string{"⌃⌘F", "Enter or exit full screen"})
+	}
+	return rows
 }
 
 func (a *app) navigation(c *ui.Context) {

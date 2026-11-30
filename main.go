@@ -112,6 +112,8 @@ func installMenu(a *app) {
 			{ID: "filter", Label: "Filter Requests", Accelerator: "Cmd+F", Click: do(a.cmdFilter)},
 		}},
 		{Label: "View", Submenu: []*mygo.MenuItem{
+			{Role: mygo.RoleToggleFullScreen},
+			mygo.Separator(),
 			{ID: "source", Label: "Workspace Source", Accelerator: "Cmd+Shift+E", Click: do(a.cmdSource)},
 			{ID: "ai", Label: "Generate with AI", Accelerator: "Cmd+Shift+G", Click: do(a.cmdAI)},
 			mygo.Separator(),
