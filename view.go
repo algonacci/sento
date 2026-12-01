@@ -44,9 +44,7 @@ func (a *app) view(c *ui.Context) {
 // ---------------------------------------------------------------- chrome
 
 func (a *app) titleBar(c *ui.Context, compact bool) {
-	bar := c.TitleBar()
-	ui.Row(c).Height(max(bar.Height, 44)).FillWidth().Padding(0, bar.Right+8, 0, bar.Left+12).Gap(8).
-		Background(colBar).BorderWidth(0, 0, 1, 0).BorderColor(colLineSoft).DragWindow().Children(func() {
+	header(c).Gap(8).Background(colBar).BorderWidth(0, 0, 1, 0).BorderColor(colLineSoft).Children(func() {
 		a.breadcrumb(c, compact)
 		ui.Spacer(c)
 		if a.sourceMode {

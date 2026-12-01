@@ -56,15 +56,16 @@ func main() {
 	applyThemeSource(a.prefs.Theme)
 	mygo.App.WhenReady(func() {
 		d.win = mygo.NewWindow(mygo.WindowOptions{
-			Title:          "Sento",
-			Width:          1200,
-			Height:         780,
-			MinWidth:       720,
-			MinHeight:      480,
-			StateKey:       "main",
-			TitleBarStyle:  mygo.TitleBarHidden,
-			TitleBarHeight: 44,
-			Content:        ui.View(a.view),
+			Title:                "Sento",
+			Width:                1200,
+			Height:               780,
+			MinWidth:             720,
+			MinHeight:            480,
+			StateKey:             "main",
+			TitleBarStyle:        mygo.TitleBarHidden,
+			TitleBarHeight:       headerHeight,
+			TrafficLightPosition: trafficLights,
+			Content:              ui.View(a.view),
 		})
 		if runtime.GOOS == "darwin" {
 			installMenu(a)
