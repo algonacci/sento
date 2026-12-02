@@ -12,21 +12,33 @@ import (
 // Layout: a slim title bar, the request list on the left, and the request
 // on the right — its line (method, URL, Send) on top, then its editor and
 // the response side by side in a wide window, one above the other in a
-// narrow one. Rare actions live in the title bar's More menu, the macOS
+// narrow one. Rare actions live in the title bar's More menu, the native
 // menu bar and the keyboard.
 func (a *app) view(c *ui.Context) {
 	// The system's appearance, before SetTheme replaces it.
 	c.SetTheme(appTheme(isDarkMode(a.prefs.Theme, c.Theme().Dark)))
+	hoverFade.Duration = transition
+	if c.Preferences().ReduceMotion {
+		hoverFade.Duration = 0
+	}
+	// A success shows once as a toast; the view only hands it to MyGo.
+	if a.toast != "" {
+		c.Toast(a.toast)
+		a.toast = ""
+	}
 	defer a.navigation(c)
 	width, _ := c.Size()
 	compact := width < 900
 	ui.Column(c).Fill().Background(colBase).Children(func() {
 		a.titleBar(c, compact)
 		ui.Row(c).FillWidth().Grow(1).MinHeight(0).AlignItems(ui.Stretch).Children(func() {
-			if !a.sidebarHidden {
+			if !a.prefs.SidebarHidden {
 				a.sidebar(c, compact)
 			}
 			ui.Column(c).Grow(1).MinWidth(0).FillHeight().Padding(12).Gap(10).Children(func() {
+				if a.err != "" {
+					errorBanner(c, a.err, func() { a.err = "" })
+				}
 				switch {
 				case a.ai.open:
 					a.aiView(c, compact)
@@ -48,10 +60,10 @@ func (a *app) titleBar(c *ui.Context, compact bool) {
 		a.breadcrumb(c, compact)
 		ui.Spacer(c)
 		if a.sourceMode {
-			barButton(c, icCode, "Source", true).Tooltip("Back to the builder (" + primaryKey() + "Shift+E)").OnClick(a.cmdSource)
+			barButton(c, icCode, "Source", true).Tooltip("Back to the builder (" + ui.ShortcutText(ui.Cmd|ui.Shift, ui.KeyE) + ")").OnClick(a.cmdSource)
 		}
 		if a.ai.open {
-			barButton(c, icSparkles, "AI", true).Tooltip("Close the AI generator (" + primaryKey() + "Shift+G)").OnClick(a.cmdAI)
+			barButton(c, icSparkles, "AI", true).Tooltip("Close the AI generator (" + ui.ShortcutText(ui.Cmd|ui.Shift, ui.KeyG) + ")").OnClick(a.cmdAI)
 		}
 		themeIcon, themeLabel := icMonitor, "System"
 		switch a.prefs.Theme {
@@ -62,7 +74,8 @@ func (a *app) titleBar(c *ui.Context, compact bool) {
 		}
 		barButton(c, themeIcon, themeLabel, false).Label("Appearance").Shrink(0).Tooltip("Appearance: System, Light or Dark").OnClick(a.cycleTheme)
 		barButton(c, icMore, "More", false).Shrink(0).Menu(a.moreMenu)
-		iconButton(c, icKeyboard, "Shortcuts", true, a.cmdShortcuts).Tooltip("Keyboard shortcuts (" + primaryKey() + "/)")
+		iconButton(c, icKeyboard, "Shortcuts", ui.ShortcutText(ui.Cmd, ui.KeySlash), true, a.cmdShortcuts)
+		iconButton(c, icCommand, "Commands", ui.ShortcutText(ui.Cmd, ui.KeyK), true, a.openCommands)
 	})
 }
 
@@ -86,7 +99,7 @@ func (a *app) breadcrumb(c *ui.Context, compact bool) {
 				FontWeight(600).Basis(0).Grow(1).MinWidth(80).MaxWidth(360).Disabled(a.fileBusy)
 		}
 		if a.unsaved() {
-			ui.Text(c, "Edited").FontSize(11).TextColor(colFaint).SingleLine().Shrink(0).Tooltip("Unsaved changes · Save as (" + primaryKey() + "Shift+S)")
+			ui.Text(c, "Edited").FontSize(11).TextColor(colFaint).SingleLine().Shrink(0).Tooltip("Unsaved changes · Save as (" + ui.ShortcutText(ui.Cmd|ui.Shift, ui.KeyS) + ")")
 		}
 	})
 }
@@ -155,7 +168,7 @@ func (a *app) sidebar(c *ui.Context, compact bool) {
 				ui.Text(c, fmt.Sprint(n)).FontSize(10.5).TextColor(colFaint)
 			}
 			ui.Spacer(c)
-			iconButton(c, icPlus, "New request", !a.fileBusy, a.cmdNewRequest).Tooltip("New request (" + primaryKey() + "N)")
+			iconButton(c, icPlus, "New request", ui.ShortcutText(ui.Cmd, ui.KeyN), !a.fileBusy, a.cmdNewRequest)
 		})
 		ui.Box(c).FillWidth().Padding(0, 12, 6, 12).Children(func() {
 			ui.SearchField(c, &a.filter).Label("Filter requests").Placeholder("Filter").Bind(&a.filterField).FillWidth()
@@ -253,7 +266,7 @@ func (a *app) requestRow(c *ui.Context, r workspace.Request) {
 	if tip == "" {
 		tip = "No URL yet"
 	}
-	b := ui.ButtonBase(c).FillWidth().Height(30).Padding(0, 8).Gap(8).Radius(7).Justify(ui.Start).
+	b := ui.ButtonBase(c).FillWidth().Height(30).Padding(0, 8).Gap(8).Radius(radius).Justify(ui.Start).
 		Label(r.Method + " " + name).Tooltip(tip).Transition(hoverFade)
 	switch {
 	case on:
@@ -273,7 +286,7 @@ func (a *app) requestRow(c *ui.Context, r workspace.Request) {
 		methodBadge(c, r.Method, 34)
 		ui.Text(c, name).FontSize(12.5).SingleLine().Grow(1).Shrink(1).MinWidth(0)
 		if on && a.busy {
-			ui.Spinner(c).Size(11, 11).Label("Sending")
+			busy(c, 11, "Sending")
 		}
 	})
 }
@@ -367,9 +380,9 @@ func (a *app) responseBody(c *ui.Context) {
 	switch {
 	case a.busy:
 		ui.Column(c).Grow(1).FillWidth().Center().Gap(10).Children(func() {
-			ui.Spinner(c).Size(20, 20).Label("Sending")
+			busy(c, 20, "Sending")
 			ui.Text(c, a.resultLabel).FontSize(12.5).TextColor(colMuted).SingleLine()
-			ghostButton(c, "Cancel request", false, a.cmdCancel).Tooltip(primaryKey() + ".")
+			ghostButton(c, "Cancel request", false, a.cmdCancel).Tooltip(ui.ShortcutText(ui.Cmd, ui.KeyPeriod))
 		})
 	case a.resultLabel == "":
 		body := "Press Send, or Enter in the URL, to see the response here."
@@ -428,7 +441,7 @@ func (a *app) aiView(c *ui.Context, compact bool) {
 		ui.Row(c).FillWidth().Height(44).Padding(0, 8, 0, 14).Gap(8).BorderWidth(0, 0, 1, 0).BorderColor(colLineSoft).Children(func() {
 			ui.Icon(c, icSparkles).FontSize(15).TextColor(colAccent)
 			ui.Text(c, "Generate requests with AI").FontWeight(600).SingleLine().Grow(1).Shrink(1).MinWidth(0)
-			iconButton(c, icX, "Close AI", true, a.cmdAI)
+			iconButton(c, icX, "Close AI", ui.ShortcutText(ui.Cmd|ui.Shift, ui.KeyG), true, a.cmdAI)
 		})
 		ui.Column(c).FillWidth().Grow(1).MinHeight(0).Padding(14).Gap(10).Children(func() {
 			ui.Text(c, "Describe an API or paste its documentation. Sento sends this text to your provider and shows the .http it returns for review; nothing is sent to the API until you press Send.").
@@ -463,7 +476,7 @@ func (a *app) aiView(c *ui.Context, compact bool) {
 				}
 				ghostButton(c, "Open generated requests", s.answer == "" || a.fileBusy, a.useGenerated)
 				if s.busy {
-					ui.Spinner(c).Size(14, 14)
+					busy(c, 14, "Generating")
 				}
 				ui.Text(c, s.message).FontSize(12).TextColor(colMuted).SingleLine().Shrink(1).MinWidth(0).Tooltip(s.message)
 			})

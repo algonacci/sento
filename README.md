@@ -13,8 +13,9 @@ tampilan utama: pilih method, isi URL, headers, dan body, lalu Send.
   tab Body dan Headers; preview yang dipotong di 256 KiB diberi tanda.
 - Sidebar: environment aktif, daftar request (badge method berwarna), filter,
   dan New request.
-- Tampilan System/Light/Dark dari title bar, disimpan di `settings.json` pada
-  config dir user (`SENTO_CONFIG_DIR` untuk override).
+- Tampilan System/Light/Dark dari title bar atau palette, disimpan di
+  `settings.json` pada config dir user (`SENTO_CONFIG_DIR` untuk override),
+  bersama status sidebar (tampil/sembunyi).
 - Open/Save `.http` atau workspace JSON; export `.http` menjadi workspace JSON.
 - Variables `{{name}}`, secret dari `{{env.NAME}}`, dan environment pada JSON.
 - CLI headless untuk validate, list, run, export, schema, dan AI generate.
@@ -32,7 +33,7 @@ payload, buka tab **Body**, pilih JSON/Raw/Form/File, lalu isi body. Tab
 source. Response tampil di sebelah request pada window lebar, dan di bawahnya
 pada window sempit; pembatasnya bisa digeser.
 
-Aksi yang jarang dipakai ada di menu **More** (dan menu bar macOS): New request,
+Aksi yang jarang dipakai ada di menu **More** (dan menu bar, di semua OS): New request,
 **Import** `.http`/JSON, **Save as** workspace JSON, **Edit workspace source**,
 **Generate with AI**, dan Keyboard shortcuts. Semuanya juga punya shortcut;
 Ctrl/Cmd+/ menampilkan daftarnya, Ctrl/Cmd+K mencari dan menjalankan perintah,
@@ -136,7 +137,8 @@ config. AI belum chat multi-turn, tool calling, atau analisis response.
 
 ```text
 main.go, app.go, view.go    Native window, state, request execution, UI
-theme.go, settings.go       Light/dark palette, icons; appearance setting
+theme.go, settings.go       Token bersama, light/dark palette, icons, banner/dialog; settings
+commands.go                Katalog command: shortcut, palette, daftar shortcut, menu native
 builder.go                 Request form, tabs, headers/params/auth/body
 files.go, ai.go            File actions dan AI UI lifecycle
 internal/httpfile/         Parser .http

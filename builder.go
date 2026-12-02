@@ -57,10 +57,10 @@ var methods = []string{"GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS
 // the URL sends, as Cmd/Ctrl+Enter does anywhere.
 func (a *app) requestLine(c *ui.Context, r *workspace.Request) {
 	ui.Row(c).FillWidth().Gap(8).Disabled(a.fileBusy).Children(func() {
-		ui.Select(c, &r.Method, methods).Label("HTTP method").Width(112).Height(34).Shrink(0).
+		ui.Select(c, &r.Method, methods).Label("HTTP method").Width(112).Height(controlHeight).Shrink(0).
 			TextColor(methodTone(r.Method)).FontWeight(700)
 		url := ui.TextInput(c, &r.URL).Label("Request URL").Placeholder("https://api.example.com/users  ·  {{baseUrl}}/users").
-			Bind(&a.urlField).Height(34).Grow(1).MinWidth(0)
+			Bind(&a.urlField).Height(controlHeight).Grow(1).MinWidth(0)
 		if url.Submitted() && !a.busy {
 			a.send()
 		}
@@ -207,7 +207,7 @@ func (a *app) pairsView(c *ui.Context, pairs *[]workspace.Pair, label, empty str
 				ui.Row(c).FillWidth().Gap(6).Children(func() {
 					ui.TextInput(c, &(*pairs)[i].Key).Label(fmt.Sprintf("%s key %d", label, i+1)).Placeholder("Key").Basis(0).Grow(2).MinWidth(0)
 					ui.TextInput(c, &(*pairs)[i].Value).Label(fmt.Sprintf("%s value %d", label, i+1)).Placeholder("Value").Basis(0).Grow(3).MinWidth(0)
-					iconButton(c, icX, fmt.Sprintf("Remove %s %d", label, i+1), true, func() {
+					iconButton(c, icX, fmt.Sprintf("Remove %s %d", label, i+1), "", true, func() {
 						*pairs = append((*pairs)[:i], (*pairs)[i+1:]...)
 					}).Shrink(0)
 				})
@@ -220,7 +220,7 @@ func (a *app) pairsView(c *ui.Context, pairs *[]workspace.Pair, label, empty str
 
 func (a *app) sendButton(c *ui.Context) {
 	if a.busy {
-		b := ui.ButtonBase(c).Height(34).Padding(0, 16).Radius(7).Justify(ui.Center).Label("Cancel").
+		b := ui.ButtonBase(c).Height(controlHeight).Padding(0, 16).Radius(radius).Justify(ui.Center).Label("Cancel").
 			Border(1, colDanger.Alpha(0.5)).TextColor(colDanger).Transition(hoverFade).Shrink(0)
 		if b.Hovered() {
 			b.Background(colDanger.Alpha(0.1))
@@ -229,5 +229,5 @@ func (a *app) sendButton(c *ui.Context) {
 		b.Children(func() { ui.Text(c, "Cancel").FontSize(12.5).FontWeight(600).SingleLine() })
 		return
 	}
-	primaryButton(c, icSend, "Send", a.fileBusy, a.send).Tooltip("Send (Enter in the URL, or " + primaryKey() + "Enter)")
+	primaryButton(c, icSend, "Send", a.fileBusy, a.send).Tooltip("Send (Enter in the URL, or " + ui.ShortcutText(ui.Cmd, ui.KeyEnter) + ")")
 }

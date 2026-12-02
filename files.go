@@ -44,12 +44,13 @@ func (a *app) openFile() {
 			}
 			a.fileBusy = false
 			if err != nil {
-				a.message = err.Error()
+				a.err = err.Error()
 				return
 			}
 			if path == "" {
 				return
 			}
+			a.err = ""
 			a.stop()
 			a.path, a.format, a.source = path, format, string(data)
 			a.parse()
@@ -71,7 +72,7 @@ func (a *app) saveFile(export bool) {
 		var err error
 		data, err = workspace.Encode(a.doc)
 		if err != nil {
-			a.message = err.Error()
+			a.err = err.Error()
 			return
 		}
 		name = "workspace.sento.json"
@@ -89,9 +90,9 @@ func (a *app) saveFile(export bool) {
 			}
 			a.fileBusy = false
 			if err != nil {
-				a.message = err.Error()
+				a.err = err.Error()
 			} else if path != "" {
-				a.message = "Saved " + path
+				a.err, a.message, a.toast = "", "", "Saved "+filepath.Base(path)
 				a.savedDoc = saved
 				if !export {
 					a.path = path

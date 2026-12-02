@@ -23,6 +23,28 @@ var (
 	black = ui.Hex("#000000")
 )
 
+// Shared tokens (go-mygo-starter specification/ui-baseline-requirements.md,
+// UI-008): sizes and radii are the same in every app; the colors are Sento's.
+const (
+	radius         = 8   // buttons, inputs, rows
+	dialogRadius   = 12  //
+	controlHeight  = 32  // buttons and inputs
+	iconButtonSize = 28  //
+	fontSize       = 13  //
+	hintFontSize   = 12  //
+	dialogPad      = 20  //
+	confirmWidth   = 420 //
+	formWidth      = 520 // help, forms
+)
+
+// backdrop dims the window behind a dialog: 0.5 dark, 0.32 light.
+func backdrop() ui.Color {
+	if isDark {
+		return black.Alpha(0.5)
+	}
+	return black.Alpha(0.32)
+}
+
 type palette struct {
 	dark                                 bool
 	base, bar, pane, hover, press, field string
@@ -63,6 +85,10 @@ const (
 	themeLight  = "light"
 	themeDark   = "dark"
 )
+
+var themeChoices = []struct{ id, label string }{
+	{themeSystem, "System"}, {themeLight, "Light"}, {themeDark, "Dark"},
+}
 
 func nextTheme(mode string) string {
 	switch mode {
@@ -117,8 +143,8 @@ func appTheme(dark bool) *ui.Theme {
 	if !isDark {
 		t.Scrollbar = ui.RGBA(0, 0, 0, 0.18)
 	}
-	t.Radius = 7
-	t.FontSize = 13
+	t.Radius = radius
+	t.FontSize = fontSize
 	return &t
 }
 
@@ -175,7 +201,11 @@ func onTint(tone ui.Color) ui.Color {
 	return tone.Mix(black, 0.2)
 }
 
-var hoverFade = ui.ElementTransition{Colors: true, Duration: 120 * time.Millisecond}
+// hoverFade is the controls' color change; view sets its Duration to 0
+// under Reduce Motion (UI-007).
+var hoverFade = ui.ElementTransition{Colors: true, Duration: transition}
+
+const transition = 120 * time.Millisecond
 
 // Icons, after Lucide (ISC).
 func icon(body string) *ui.SVG {
@@ -196,6 +226,8 @@ var (
 	icSun      = icon(`<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>`)
 	icMoon     = icon(`<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>`)
 	icMonitor  = icon(`<rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/>`)
+	icCommand  = icon(`<circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/>`)
+	icBusy     = icon(`<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>`)
 	icBan      = icon(`<circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/>`)
 )
 
@@ -212,8 +244,14 @@ func methodBadge(c *ui.Context, method string, width float32) {
 		Font("monospace").SingleLine().Width(width).Shrink(0)
 }
 
-func iconButton(c *ui.Context, ic *ui.SVG, label string, enabled bool, fn func()) ui.Element {
-	b := ui.ButtonBase(c).Size(28, 28).Radius(7).Center().Label(label).Tooltip(label).Disabled(!enabled).Transition(hoverFade)
+// iconButton is an action without text: it names itself in a tooltip,
+// with its shortcut when it has one (UI-009).
+func iconButton(c *ui.Context, ic *ui.SVG, label, hint string, enabled bool, fn func()) ui.Element {
+	tip := label
+	if hint != "" {
+		tip += " (" + hint + ")"
+	}
+	b := ui.ButtonBase(c).Size(iconButtonSize, iconButtonSize).Radius(radius - 2).Center().Label(label).Tooltip(tip).Disabled(!enabled).Transition(hoverFade)
 	b.TextColor(colMuted)
 	switch {
 	case !enabled:
@@ -230,7 +268,7 @@ func iconButton(c *ui.Context, ic *ui.SVG, label string, enabled bool, fn func()
 
 // barButton is a title-bar button: an icon and a short label.
 func barButton(c *ui.Context, ic *ui.SVG, label string, on bool) ui.Element {
-	b := ui.ButtonBase(c).Height(30).Padding(0, 10).Gap(6).Radius(7).Label(label).Transition(hoverFade)
+	b := ui.ButtonBase(c).Height(controlHeight).Padding(0, 10).Gap(6).Radius(radius).Label(label).Transition(hoverFade)
 	b.TextColor(colMuted)
 	switch {
 	case on:
@@ -248,7 +286,7 @@ func barButton(c *ui.Context, ic *ui.SVG, label string, on bool) ui.Element {
 }
 
 func ghostButton(c *ui.Context, text string, disabled bool, fn func()) ui.Element {
-	b := ui.ButtonBase(c).Height(30).Padding(0, 12).Radius(7).Justify(ui.Center).Border(1, colLine).
+	b := ui.ButtonBase(c).Height(controlHeight).Padding(0, 12).Radius(radius).Justify(ui.Center).Border(1, colLine).
 		TextColor(colText).Label(text).Disabled(disabled).Transition(hoverFade).Shrink(0)
 	switch {
 	case disabled:
@@ -264,7 +302,7 @@ func ghostButton(c *ui.Context, text string, disabled bool, fn func()) ui.Elemen
 }
 
 func primaryButton(c *ui.Context, ic *ui.SVG, text string, disabled bool, fn func()) ui.Element {
-	b := ui.ButtonBase(c).Height(34).Padding(0, 16).Gap(7).Radius(7).Justify(ui.Center).Label(text).Disabled(disabled).Transition(hoverFade).Shrink(0)
+	b := ui.ButtonBase(c).Height(controlHeight).Padding(0, 16).Gap(7).Radius(radius).Justify(ui.Center).Label(text).Disabled(disabled).Transition(hoverFade).Shrink(0)
 	switch {
 	case disabled:
 		b.Background(colHover).TextColor(colFaint)
@@ -344,7 +382,7 @@ func emptyState(c *ui.Context, ic *ui.SVG, title, body string, actions func()) {
 }
 
 func banner(c *ui.Context, msg string, tone ui.Color) {
-	ui.Row(c).FillWidth().Padding(8, 12).Gap(10).AlignItems(ui.Start).Radius(8).
+	ui.Row(c).FillWidth().Padding(8, 12).Gap(10).AlignItems(ui.Start).Radius(radius).
 		Background(tone.Alpha(0.1)).Border(1, tone.Alpha(0.3)).Children(func() {
 		ui.Icon(c, icAlert).FontSize(14).TextColor(tone).Margin(1, 0, 0, 0)
 		ui.Text(c, msg).FontSize(12).TextColor(onTint(tone)).Wrap().Selectable().Grow(1).Shrink(1).MinWidth(0)
@@ -354,4 +392,38 @@ func banner(c *ui.Context, msg string, tone ui.Color) {
 // card is a bordered panel of the main area.
 func card(c *ui.Context) ui.Element {
 	return ui.Column(c).Radius(10).Background(colPane).Border(1, colLineSoft).Clip()
+}
+
+// busy says what is being done. ui.Spinner keeps turning under Reduce
+// Motion, so a still icon stands in for it there (UI-007).
+func busy(c *ui.Context, size float32, label string) {
+	if c.Preferences().ReduceMotion {
+		ui.Icon(c, icBusy).FontSize(size).TextColor(colMuted).Label(label)
+		return
+	}
+	ui.Spinner(c).Size(size, size).Label(label)
+}
+
+// errorBanner stays until it is dismissed, or what failed works (UI-006):
+// an error is never only a toast or a status line that the next one hides.
+func errorBanner(c *ui.Context, msg string, dismiss func()) {
+	ui.Row(c).FillWidth().Padding(6, 6, 6, 12).Gap(10).AlignItems(ui.Center).Radius(radius).Label("Error").
+		Background(colDanger.Alpha(0.1)).Border(1, colDanger.Alpha(0.3)).Shrink(0).Children(func() {
+		ui.Icon(c, icAlert).FontSize(14).TextColor(colDanger).Shrink(0)
+		ui.Text(c, msg).FontSize(12).TextColor(onTint(colDanger)).Wrap().Selectable().Grow(1).Shrink(1).MinWidth(0)
+		ghostButton(c, "Dismiss", false, dismiss)
+	})
+}
+
+// dialog is the one look of Sento's own dialogs (help): Escape and a click
+// outside close it. Confirmations use confirm.
+func dialog(c *ui.Context, open *bool, width float32, title string, body func()) {
+	ui.DialogBase(c, open, func(bd, panel ui.Element) {
+		bd.Background(backdrop())
+		w, _ := c.Size()
+		panel.Width(min(width, w-32)).Padding(dialogPad).Gap(12).Radius(dialogRadius).
+			Background(colPane).Border(1, colLine)
+		ui.Text(c, title).FontWeight(700)
+		body()
+	})
 }

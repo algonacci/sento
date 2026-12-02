@@ -12,6 +12,8 @@ import (
 type settings struct {
 	// Theme is themeSystem, themeLight or themeDark; empty is system.
 	Theme string `json:"theme,omitempty"`
+	// SidebarHidden is Primary+B's state, kept across restarts (UI-012).
+	SidebarHidden bool `json:"sidebarHidden,omitempty"`
 }
 
 func settingsDir() string {
@@ -68,10 +70,22 @@ func saveSettings(s settings) error {
 var applyThemeSource = func(mode string) {}
 
 // cycleTheme moves the appearance on, System → Light → Dark, and keeps it.
-func (a *app) cycleTheme() {
-	a.prefs.Theme = nextTheme(a.prefs.Theme)
-	applyThemeSource(a.prefs.Theme)
+func (a *app) cycleTheme() { a.setTheme(nextTheme(a.prefs.Theme)) }
+
+// setTheme applies an appearance and keeps it (UI-002).
+func (a *app) setTheme(mode string) {
+	a.prefs.Theme = mode
+	applyThemeSource(mode)
+	a.persist()
+}
+
+func (a *app) setSidebarHidden(hidden bool) {
+	a.prefs.SidebarHidden = hidden
+	a.persist()
+}
+
+func (a *app) persist() {
 	if err := saveSettings(a.prefs); err != nil {
-		a.message = "Could not save settings: " + err.Error()
+		a.err = "Could not save settings: " + err.Error()
 	}
 }

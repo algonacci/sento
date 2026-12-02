@@ -3,24 +3,15 @@ package main
 import (
 	"encoding/json"
 	"path/filepath"
-	"runtime"
 
 	"github.com/egoist/mygo/ui"
 )
-
-// closeKey names the close shortcut as the platform shows it.
-func closeKey() string {
-	if runtime.GOOS == "darwin" {
-		return "⌘W"
-	}
-	return "Ctrl+W"
-}
 
 // closeInner is Cmd/Ctrl+W. The request list and builder are the whole
 // workspace (Source and AI are modes of it, not views opened from it), so
 // it closes the window. Behind a dialog it does nothing (Esc closes it).
 func (a *app) closeInner() {
-	if a.palette.open || a.shortcutsOpen || a.confirmAction != nil {
+	if a.palette.Open || a.shortcutsOpen || a.confirmAction != nil {
 		return
 	}
 	a.requestQuit()
@@ -41,11 +32,13 @@ func (a *app) requestQuit() {
 	unsaved := a.unsaved()
 	switch {
 	case running != "" && unsaved:
-		a.ask(running+", and "+a.workspaceName()+" has unsaved changes. Quitting Sento stops it and discards the changes.", "Discard and quit")
+		a.ask("Discard unsaved changes to "+a.workspaceName()+"?",
+			running+". Quitting Sento stops it and discards the changes.", "Discard and quit")
 	case running != "":
-		a.ask(running+". Quitting Sento stops it.", "Quit Sento")
+		a.ask("Quit Sento?", running+". Quitting Sento stops it.", "Quit Sento")
 	case unsaved:
-		a.ask("Discard unsaved changes to "+a.workspaceName()+"?", "Discard and quit")
+		a.ask("Discard unsaved changes to "+a.workspaceName()+"?",
+			"Your edits since the last save are lost.", "Discard and quit")
 	default:
 		a.quit()
 	}
@@ -103,35 +96,26 @@ func (a *app) quit() {
 
 // ask opens a confirmation whose action quits; Cancel is the default and
 // does nothing.
-func (a *app) ask(title, label string) {
-	a.palette.open, a.shortcutsOpen = false, false // the window's close button can ask over it
-	a.confirmTitle, a.confirmLabel, a.confirmAction = title, label, a.quit
-	a.confirmCancel.Focus()
+func (a *app) ask(title, message, label string) {
+	a.palette.Open, a.shortcutsOpen = false, false // the window's close button can ask over it
+	a.confirmTitle, a.confirmMessage, a.confirmLabel, a.confirmAction = title, message, label, a.quit
 }
 
+// confirmDialog asks before something is lost (UI-005): Cancel first, with
+// the focus and Enter; the action in the danger color. Esc, Cancel or a
+// click outside close it, and MyGo gives the focus back to where it was.
 func (a *app) confirmDialog(c *ui.Context) {
 	open := a.confirmAction != nil
-	ui.DialogBase(c, &open, func(backdrop, panel ui.Element) {
-		t := c.Theme()
-		backdrop.Background(black.Alpha(0.4))
-		panel.Width(420).Padding(20).Gap(16).Radius(12).Border(1, colLine).Background(colPane)
-		ui.Text(c, a.confirmTitle).FontWeight(600).Wrap()
-		ui.Row(c).Gap(8).Justify(ui.End).Children(func() {
-			c.Key("confirm-cancel")
-			ui.Button(c, "Cancel").Bind(&a.confirmCancel).OnClick(func() { a.confirmAction = nil })
-			c.Key("confirm-ok")
-			ui.Button(c, a.confirmLabel).TextColor(t.Danger).OnClick(func() {
-				fn := a.confirmAction
-				a.confirmAction = nil
-				if fn != nil {
-					fn()
-				}
-			})
-		})
-	})
-	// Esc or a click on the backdrop dismisses it. However it closes, the
-	// focus goes back to where it was when it opened (ask focuses Cancel by
-	// its handle, not AutoFocus, which would hide that element from MyGo).
+	chosen := ui.AlertDialogWith(c, &open, a.confirmTitle, a.confirmMessage,
+		ui.AlertButton{Label: "Cancel"}, ui.AlertButton{Label: a.confirmLabel, Destructive: true})
+	if chosen == 1 {
+		fn := a.confirmAction
+		a.confirmAction = nil
+		if fn != nil {
+			fn()
+		}
+		return
+	}
 	if !open {
 		a.confirmAction = nil
 	}

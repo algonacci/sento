@@ -133,13 +133,19 @@ func TestSnapshots(t *testing.T) {
 
 	a.openCommands()
 	both("11-palette")
-	a.palette.open = false
-	a.sidebarHidden = true
+	a.palette.Open = false
+	a.prefs.SidebarHidden = true
 	both("12-no-sidebar")
-	a.sidebarHidden = false
+	a.prefs.SidebarHidden = false
 	a.shortcutsOpen = true
 	both("13-shortcuts")
 	tt.SetDark(true)
 	shot("10-shortcuts-dark")
 	a.shortcutsOpen = false
+	a.ask("Discard unsaved changes to requests.http?", "Your edits since the last save are lost.", "Discard and quit")
+	both("14-confirm")
+	a.confirmAction = nil
+	a.err = "invalid character 'n' looking for beginning of object key string"
+	both("15-error")
+	a.err = ""
 }

@@ -11,6 +11,7 @@ import (
 	"github.com/algonacci/sento/internal/request"
 	"github.com/algonacci/sento/internal/workspace"
 	"github.com/egoist/mygo/ui"
+	"github.com/egoist/mygo/ui/command"
 )
 
 type host interface {
@@ -23,20 +24,22 @@ type host interface {
 }
 
 type app struct {
-	palette                        paletteState
-	sidebarHidden                  bool   // Primary+B
+	palette                        command.State
 	fullScreen                     func() // enters or leaves full screen; main sets it
 	shortcutsOpen                  bool
 	host                           host
 	source, path, format, selected string
 	doc                            *workspace.Document
 	message, response, resultLabel string
-	busy, fileBusy, closed         bool
-	cancel                         context.CancelFunc
-	generation                     int
-	ai                             aiState
-	sourceMode                     bool
-	requestTab                     string
+	// err is a failure the user has not dismissed yet (UI-006); toast is
+	// a success the next frame shows once.
+	err, toast             string
+	busy, fileBusy, closed bool
+	cancel                 context.CancelFunc
+	generation             int
+	ai                     aiState
+	sourceMode             bool
+	requestTab             string
 
 	// The last response, apart from its body (response): resultLabel says
 	// it in words for the status bar and screen readers, these show it.
@@ -65,14 +68,14 @@ type app struct {
 	allowClose bool
 	// A confirmation is open while confirmAction is set; confirmCancel is
 	// its Cancel button, which takes the keyboard as it opens.
-	confirmTitle, confirmLabel string
-	confirmAction              func()
-	confirmCancel              ui.Handle
+	confirmTitle, confirmMessage, confirmLabel string
+	confirmAction                              func()
 }
 
 func newApp(h host) *app {
 	a := &app{host: h, format: ".json", requestTab: "Params", responseTab: "Body", sideSplit: 50, stackSplit: 45}
 	a.prefs = loadSettings()
+	a.palette = command.State{Label: "Commands", Placeholder: "Search commands", EmptyText: "No matching commands"}
 	a.ai.baseURL = os.Getenv("SENTO_AI_BASE_URL")
 	a.ai.model = os.Getenv("SENTO_AI_MODEL")
 	a.ai.key = os.Getenv("SENTO_AI_API_KEY")
@@ -95,9 +98,10 @@ func (a *app) parse() bool {
 		d, err = httpfile.Parse(a.source)
 	}
 	if err != nil {
-		a.message = err.Error()
+		a.err, a.message = err.Error(), ""
 		return false
 	}
+	a.err = ""
 	a.doc = d
 	a.sourceBase = a.source
 	if _, r := d.FindRequest(a.selected); r == nil {
@@ -124,7 +128,7 @@ func (a *app) toggleSource() {
 	// JSON preserves all builder settings, including auth, forms and environments.
 	data, err := json.MarshalIndent(a.doc, "", "  ")
 	if err != nil {
-		a.message = err.Error()
+		a.err = err.Error()
 		return
 	}
 	a.source, a.format, a.sourceMode = string(data), ".json", true
@@ -158,14 +162,15 @@ func (a *app) send() {
 	}
 	req, opts, err := workspace.Prepare(*p, *r, "", filepath.Dir(a.path), os.LookupEnv)
 	if err != nil {
-		a.message = err.Error()
+		a.err = err.Error()
 		return
 	}
 	client, err := request.Build(opts, nil)
 	if err != nil {
-		a.message = err.Error()
+		a.err = err.Error()
 		return
 	}
+	a.err = ""
 	ctx, cancel := context.WithCancel(context.Background())
 	a.cancel, a.busy = cancel, true
 	a.generation++

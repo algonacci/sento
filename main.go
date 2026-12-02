@@ -3,7 +3,6 @@ package main
 import (
 	"log"
 	"path/filepath"
-	"runtime"
 	"strings"
 
 	"github.com/egoist/mygo"
@@ -67,9 +66,7 @@ func main() {
 			TrafficLightPosition: trafficLights,
 			Content:              ui.View(a.view),
 		})
-		if runtime.GOOS == "darwin" {
-			installMenu(a)
-		}
+		mygo.App.SetMenu(a.menu())
 		// Every way of closing the window (its button, Cmd+Q, the window
 		// manager) is held here and decided on the UI thread, which asks
 		// while a request runs or changes are unsaved. A session ending
@@ -87,42 +84,4 @@ func main() {
 	if err := mygo.App.Run(); err != nil {
 		log.Fatal(err)
 	}
-}
-
-// installMenu replaces macOS's default menu bar: ⌘W reaches closeInner,
-// which leaves an open dialog alone, as Ctrl+W does elsewhere, and the
-// title bar's More menu is in the menu bar too, with the same commands.
-func installMenu(a *app) {
-	do := func(fn func()) func(*mygo.MenuItem, *mygo.Window) {
-		return func(*mygo.MenuItem, *mygo.Window) { a.host.Update(fn) }
-	}
-	mygo.App.SetMenu(mygo.NewMenu([]*mygo.MenuItem{
-		{Role: mygo.RoleAppMenu},
-		{Label: "File", Submenu: []*mygo.MenuItem{
-			{ID: "new-request", Label: "New Request", Accelerator: "Cmd+N", Click: do(a.cmdNewRequest)},
-			{ID: "import", Label: "Import…", Accelerator: "Cmd+O", Click: do(a.cmdImport)},
-			{ID: "save-as", Label: "Save As…", Accelerator: "Cmd+Shift+S", Click: do(a.cmdSaveAs)},
-			mygo.Separator(),
-			{ID: "close", Label: "Close", Accelerator: "Cmd+W", Click: do(a.closeInner)},
-		}},
-		{Role: mygo.RoleEditMenu},
-		{Label: "Request", Submenu: []*mygo.MenuItem{
-			{ID: "send", Label: "Send", Accelerator: "Cmd+Enter", Click: do(a.cmdSend)},
-			{ID: "cancel", Label: "Cancel", Accelerator: "Cmd+.", Click: do(a.cmdCancel)},
-			mygo.Separator(),
-			{ID: "focus-url", Label: "Go to URL", Accelerator: "Cmd+L", Click: do(a.cmdFocusURL)},
-			{ID: "filter", Label: "Filter Requests", Accelerator: "Cmd+F", Click: do(a.cmdFilter)},
-		}},
-		{Label: "View", Submenu: []*mygo.MenuItem{
-			{ID: "commands", Label: "Commands…", Click: do(a.openCommands)},
-			{ID: "sidebar", Label: "Show or Hide Sidebar", Click: do(a.cmdSidebar)},
-			{Role: mygo.RoleToggleFullScreen},
-			mygo.Separator(),
-			{ID: "source", Label: "Workspace Source", Accelerator: "Cmd+Shift+E", Click: do(a.cmdSource)},
-			{ID: "ai", Label: "Generate with AI", Accelerator: "Cmd+Shift+G", Click: do(a.cmdAI)},
-			mygo.Separator(),
-			{ID: "shortcuts", Label: "Keyboard Shortcuts", Accelerator: "Cmd+/", Click: do(a.cmdShortcuts)},
-		}},
-		{Role: mygo.RoleWindowMenu},
-	}))
 }

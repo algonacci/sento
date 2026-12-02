@@ -30,7 +30,7 @@ func TestHeaderClearsWindowControls(t *testing.T) {
 		tt.SetTitleBar(tc.bar)
 		tt.Frame()
 		name, ok1 := tt.Find("Untitled workspace")
-		keys, ok2 := tt.Find("Shortcuts")
+		keys, ok2 := tt.Find("Commands")
 		if !ok1 || !ok2 {
 			t.Fatalf("%s: header not found", tc.name)
 		}
